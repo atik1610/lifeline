@@ -54,3 +54,5 @@ Run `npm run build` from this folder to build the Next.js client and type-check 
 ## Deployment and submission
 
 This project has not been deployed and does not contain GitHub repository URLs. Admin credentials are intentionally omitted from tracked files and should be provided through the assignment's private channel. The reviewed local tracker is [`docs/Progress-Tracker-Updated.xlsx`](docs/Progress-Tracker-Updated.xlsx); its status totals distinguish locally implemented checkpoints from production or runtime work still open. See [`docs/checkpoint-summary.md`](docs/checkpoint-summary.md) and [`docs/implementation-status.md`](docs/implementation-status.md) for the evidence and remaining gaps.
+
+Deployment configuration is in [`render.yaml`](render.yaml); follow [`docs/deployment.md`](docs/deployment.md) to connect Render and Vercel and set production environment variables.

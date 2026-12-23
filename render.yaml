@@ -1,0 +1,27 @@
+services:
+  - type: web
+    name: lifeline-api
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build --workspace server
+    startCommand: npm run start --workspace server
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: 22
+      - key: MONGODB_URI
+        sync: false
+      - key: MONGODB_DB
+        value: lifeline
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: BETTER_AUTH_URL
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false
+      - key: CLIENT_APP_URL
+        sync: false
+      - key: DNS_SERVERS
+        value: 8.8.8.8

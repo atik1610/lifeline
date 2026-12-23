@@ -1,0 +1,1 @@
+Administrative bootstrapping is intentionally database-controlled. Create the first Better Auth user through the signup page, then set `role: "admin"` for their `user` document in MongoDB Compass. Never commit an admin password.

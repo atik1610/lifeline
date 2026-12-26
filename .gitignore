@@ -2,8 +2,10 @@ node_modules/
 .next/
 dist/
 .env
-.env.local
-.env.*.local
+.env.*
 !.env.example
-coverage/
+client/.env.local
+server/.env
 *.log
+.DS_Store
+Thumbs.db

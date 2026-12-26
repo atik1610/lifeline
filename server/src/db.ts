@@ -1,41 +1,49 @@
 import { Db, MongoClient } from 'mongodb';
-import { setServers } from 'node:dns';
-
-// Atlas SRV lookups use Node's DNS resolver. Allow an app-scoped resolver
-// override for networks whose default resolver cannot resolve SRV records.
-const dnsServers = (process.env.DNS_SERVERS || '').split(',').map((server) => server.trim()).filter(Boolean);
-if (dnsServers.length) setServers(dnsServers);
 
 let client: MongoClient | undefined;
-let connection: Promise<MongoClient> | undefined;
-let indexesReady = false;
+let connectPromise: Promise<MongoClient> | undefined;
+let indexesPromise: Promise<void> | undefined;
 
-function getClient() {
+function mongoClient(): MongoClient {
   const uri = process.env.MONGODB_URI;
-  if (!uri) throw new Error('MONGODB_URI is required');
-  client ??= new MongoClient(uri, { serverSelectionTimeoutMS: 8000 });
+  if (!uri) throw new Error('MONGODB_URI is not configured.');
+  client ??= new MongoClient(uri, {
+    serverSelectionTimeoutMS: 10_000,
+    maxPoolSize: 10,
+    minPoolSize: 0,
+  });
   return client;
 }
 
 export function authDatabase(): Db {
-  return getClient().db(process.env.MONGODB_DB || 'lifeline');
+  return mongoClient().db(process.env.MONGODB_DB || 'lifeline');
 }
 
 export async function database(): Promise<Db> {
-  const mongo = getClient();
-  connection ??= mongo.connect().catch((error) => {
-    connection = undefined;
+  const connection = mongoClient();
+  connectPromise ??= connection.connect().catch((error: unknown) => {
+    connectPromise = undefined;
     throw error;
   });
-  await connection;
-  const db = mongo.db(process.env.MONGODB_DB || 'lifeline');
-  if (!indexesReady) {
-    await Promise.all([
-      db.collection('donationRequests').createIndex({ status: 1, createdAt: -1 }),
-      db.collection('donationRequests').createIndex({ requesterEmail: 1, createdAt: -1 }),
-      db.collection('funds').createIndex({ createdAt: -1 }),
-    ]);
-    indexesReady = true;
-  }
+  await connectPromise;
+
+  const db = connection.db(process.env.MONGODB_DB || 'lifeline');
+  indexesPromise ??= createIndexes(db).catch((error: unknown) => {
+    indexesPromise = undefined;
+    throw error;
+  });
+  await indexesPromise;
   return db;
+}
+
+async function createIndexes(db: Db): Promise<void> {
+  await Promise.all([
+    db.collection('donationRequests').createIndex({ status: 1, neededAt: 1, createdAt: -1 }),
+    db.collection('donationRequests').createIndex({ requesterEmail: 1, createdAt: -1 }),
+    db.collection('donationRequests').createIndex({ donorEmail: 1, createdAt: -1 }),
+    db.collection('user').createIndex({ role: 1, status: 1, bloodGroup: 1, district: 1, upazila: 1 }),
+    db.collection('user').createIndex({ createdAt: -1 }),
+    db.collection('funds').createIndex({ stripeSessionId: 1 }, { unique: true, sparse: true }),
+    db.collection('funds').createIndex({ createdAt: -1 }),
+  ]);
 }

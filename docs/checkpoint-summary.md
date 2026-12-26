@@ -1,25 +1,16 @@
-# Checkpoint summary
+# Rebuild summary
 
-The assignment tracker contains 242 checkpoints. The project-local workbook has been reviewed against source files, available configuration, and build evidence. Its current status is **212 Done, 21 In Progress, and 9 Blocked**. “Done” means the local implementation exists; it does not mean that production deployment or every live flow has been verified.
+The main reliability change is that MongoDB is now the source of truth. No demo blood requests, demo users, or browser-local funding records are inserted into the live interface.
 
-## Verified locally
+## Core flows
 
-- The Next.js client and TypeScript API both compile with `npm run build`.
-- The full Bangladesh locations file contains 64 districts and 497 upazila entries. The tracker’s source snapshot says 495; keep those two checkpoints In Progress until the discrepancy is reconciled.
-- The public page uses Framer Motion, donor search has a print-to-PDF action, and the Admin request chart has daily, weekly and monthly ranges.
-- The Admin content editor is backed by an Admin-only API route. A local Admin account was previously provisioned; its email and password are excluded from this shared document and workbook.
-- Stripe Checkout and signature-verified webhook code exist, but no test key or successful sandbox payment is configured.
+1. **Registration and login:** Better Auth manages account creation, password verification, and sessions. The frontend obtains a short-lived JWT for the Express API.
+2. **Request creation:** the API validates and inserts a request into `donationRequests`; the UI confirms publication only after a successful API response.
+3. **Donor response:** the donor sees a real pending request, opens an explicit confirmation modal, and submits a real MongoDB ObjectId. The API atomically changes the request only if it is still pending and is not the donor's own request.
+4. **Request lifecycle:** the requester, assigned donor, volunteer, and Admin have distinct status permissions. The API enforces these permissions, not just the UI.
+5. **Admin operations:** all member lists, counts, content changes, and request lists are loaded from MongoDB. User roles and account status are checked on the server.
+6. **Funding:** records are written only by a verified Stripe webhook after successful payment confirmation.
 
-## Work still needed before deployment or submission
+## Production verification
 
-- Deploy the API and frontend, set production secrets/origins, and verify direct route reload, authentication persistence, CORS and client-to-API calls.
-- Configure Stripe test credentials and webhook, then complete a sandbox payment. Add ImageBB credentials and implement/test the avatar upload flow if required.
-- Connect and safety-review a real AI provider if the AI chatbot checkpoint is mandatory; the current assistant is a local FAQ.
-- Reconcile the 497-upazila current dataset against the tracker’s 495-entry snapshot and review its listed design inspiration resources.
-- Complete runtime checks for donor, volunteer, admin and blocked-user access; donation status transitions; and phone/tablet/desktop layouts.
-- Create the requested client/server GitHub repositories and meaningful commit history. This folder is not currently a Git repository, and no commit history or URLs were fabricated.
-- Add the actual deployment and repository URLs to the README and provide the Admin credentials privately. Rotate the weak demo password before public deployment.
-
-## Local commands
-
-From this folder run `npm install`, configure `server/.env` and `client/.env.local` from the example files, then run `npm run dev`. The web app uses port 3000 and the API uses port 4000. `npm run build` builds both workspaces.
+A successful source build does not prove a live deployment is correctly configured. The production hostname, MongoDB URI/database, Better Auth secret, Admin credentials, and Stripe secrets (if enabled) must be set in Vercel. Complete the production test checklist in `deployment.md`.

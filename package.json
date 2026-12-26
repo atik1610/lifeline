@@ -1,16 +1,16 @@
 {
   "name": "lifeline-blood-donation",
   "private": true,
-  "version": "1.0.0",
+  "version": "2.0.0",
   "workspaces": ["client", "server"],
   "scripts": {
-    "dev": "npm run dev:full",
-    "dev:full": "concurrently -k -n api,web -c magenta,cyan \"npm:dev:server\" \"npm:dev:client\"",
+    "dev": "concurrently -k -n API,WEB -c magenta,cyan \"npm:dev:server\" \"npm:dev:client\"",
     "dev:client": "npm --workspace client run dev",
     "dev:server": "npm --workspace server run dev",
-    "build": "npm --workspace client run build && npm --workspace server run build",
-    "start": "concurrently -k -n api,web -c magenta,cyan \"npm run start --workspace server\" \"npm run start --workspace client\"",
-    "geo:sync": "node server/scripts/sync-locations.mjs"
+    "build": "npm --workspace server run build && npm --workspace client run build",
+    "start": "concurrently -k -n API,WEB \"npm --workspace server run start\" \"npm --workspace client run start\""
   },
-  "devDependencies": { "concurrently": "^9.1.2" }
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
 }

@@ -1,58 +1,95 @@
 # Lifeline — Blood Donation Network
 
-Lifeline connects blood donors with people who need an urgent donation. This project follows the supplied Assignment-10_CAT_0002 brief and its 242-checkpoint tracker.
-
-## Run locally in VS Code
-
-1. Install Node.js 20 or newer.
-2. Open this folder (the one containing this `package.json`) in VS Code.
-3. In Terminal → New Terminal, run:
-
-   ```powershell
-   npm install
-   Copy-Item server/.env.example server/.env
-   Copy-Item client/.env.example client/.env.local
-   npm run dev
-   ```
-
-4. Open [http://localhost:3000](http://localhost:3000). The API listens on [http://localhost:4000](http://localhost:4000); its health check is [http://localhost:4000/api/health](http://localhost:4000/api/health).
-
-`server/.env` is required for the full stack. Set `MONGODB_URI` to your Atlas or local MongoDB URI, and set a private random `BETTER_AUTH_SECRET` with at least 32 characters. Never put server secrets in `client/.env.local` or any `NEXT_PUBLIC_*` variable. Keep both env files private; `.gitignore` excludes them.
-
-If the browser reports a connection error, check that both the web and API processes started. If Next.js prints that port 3000 is already in use, stop the old `next dev` process or use the new port it prints; the configured dev servers use ports 3000 and 4000. If Atlas reports `querySrv ECONNREFUSED`, verify that the computer's DNS resolver can resolve the Atlas SRV record; the application cannot connect until DNS and Atlas network access are available.
-
-PowerShell users who get a script-execution error can run `npm.cmd install` and `npm.cmd run dev`.
-
-## Run frontend preview only
-
-To run only the browser preview, use `npm run dev:client`. It can display local demo data without a database; account and API-backed features require the full stack above.
-
-## Project structure
-
-- `client/` — Next.js App Router application, public donor discovery, dashboards, chatbot and responsive styles.
-- `server/` — Express API, MongoDB, Better Auth, JWT/role middleware, donations, users, funds, content and payments.
-- `docs/` — setup, deployment and checkpoint notes.
-
-## Key features
-
-- Donor, Volunteer and Admin access roles.
-- Blood request creation, public listing, private details and status lifecycle.
-- Donor profile, request management and status filters.
-- Admin user controls, request management, funding, dashboard statistics and home-page content editing.
-- Volunteer request review, filters and status-only actions.
-- Donor search by blood group and Bangladesh district/upazila.
-- Stripe Checkout/webhook integration points and a donation FAQ assistant.
+Lifeline helps people in Bangladesh publish blood requests, find active donors, respond to requests, and coordinate with the requester. This is a cleaned-up rebuild of the original project with a clear separation between the public website, member workspace, and API.
 
 ## Stack
 
-Next.js, React, TypeScript, Tailwind CSS 4, DaisyUI 5, Express, Better Auth, MongoDB, Stripe, Recharts and Lucide React.
+- **Frontend:** Next.js 15, React 19, TypeScript, CSS, Lucide icons.
+- **Backend:** Express, TypeScript, Better Auth, JWT, Zod.
+- **Database:** MongoDB Atlas.
+- **Payments:** Stripe Checkout with server-side session creation, signed webhook verification, async-payment handling, idempotent funding records, and verified checkout-return reconciliation. Requires an eligible Stripe merchant account.
+- **Deployment:** Vercel Services (Next.js frontend + Express API on one public origin).
 
-## Build
+## Run locally
 
-Run `npm run build` from this folder to build the Next.js client and type-check the API.
+Requirements: Node.js 20+ and npm.
 
-## Deployment and submission
+From the repository root in VS Code Terminal:
 
-This project has not been deployed and does not contain GitHub repository URLs. Admin credentials are intentionally omitted from tracked files and should be provided through the assignment's private channel. The reviewed local tracker is [`docs/Progress-Tracker-Updated.xlsx`](docs/Progress-Tracker-Updated.xlsx); its status totals distinguish locally implemented checkpoints from production or runtime work still open. See [`docs/checkpoint-summary.md`](docs/checkpoint-summary.md) and [`docs/implementation-status.md`](docs/implementation-status.md) for the evidence and remaining gaps.
+```powershell
+npm install
+Copy-Item server/.env.example server/.env
+Copy-Item client/.env.example client/.env.local
+npm run dev
+```
 
-Deployment configuration is in [`render.yaml`](render.yaml); follow [`docs/deployment.md`](docs/deployment.md) to connect Render and Vercel and set production environment variables.
+Open `http://localhost:3000`. The Express API listens on `http://localhost:4000`; check `http://localhost:4000/api/health`.
+
+Before using authentication, edit `server/.env` and set:
+
+- `MONGODB_URI` — your MongoDB Atlas connection string.
+- `MONGODB_DB=lifeline` — database name.
+- `BETTER_AUTH_SECRET` — a private random value at least 32 characters long.
+- `BETTER_AUTH_URL=http://localhost:4000`.
+- `CLIENT_ORIGIN=http://localhost:3000`.
+- `CLIENT_APP_URL=http://localhost:3000`.
+- `ADMIN_EMAIL` and `ADMIN_PASSWORD` — optional automatic Admin account. Use a unique password of at least 12 characters.
+
+`server/.env` and `client/.env.local` are private and excluded from Git. Never put an Admin password or backend secret in a `NEXT_PUBLIC_*` variable.
+
+If PowerShell blocks npm scripts, use `npm.cmd install` and `npm.cmd run dev`.
+
+## Main features
+
+### Public website
+- Community homepage with live database totals and current pending requests.
+- Public blood-request directory with blood group, district, and text filters.
+- Donor search by blood group, district, and upazila.
+- Request detail pages with private email fields excluded from public responses.
+
+### Member workspace
+- Donor registration and sign-in.
+- Donor profile with blood group and Bangladesh location fields.
+- Create, update, cancel, and delete eligible requests.
+- Respond to another member's pending request through an explicit confirmation modal.
+- View requests you created and requests you accepted.
+
+### Volunteer and Admin workspace
+- Real totals loaded from MongoDB; no demo requests are mixed into production views.
+- Request review and status control.
+- Admin-only member management, role changes, and account blocking.
+- Protection against removing or blocking the last active Admin.
+- Admin-only homepage content management.
+- Verified contribution ledger and optional Stripe Checkout.
+
+## Data integrity principles
+
+- MongoDB is the source of truth for accounts, requests, content, and funds.
+- LocalStorage is used only to retain the short-lived JWT access token; request and funding records are never stored as local demo data.
+- A request is shown as published only after the API confirms that MongoDB inserted it.
+- A donor response changes a request to `inprogress` only after the API confirms the atomic database update.
+- Public request and donor-search responses do not expose email addresses.
+- Blocked accounts cannot perform protected write actions.
+
+## Admin setup
+
+Set `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and optional `ADMIN_NAME` in the **backend** environment only. The API provisions the account on the first non-health API request and ensures its role is `admin`. The password is hashed using Better Auth's password utility. The plaintext password is never saved in MongoDB or logged. See [`docs/deployment.md`](docs/deployment.md).
+
+## Build and run
+
+```bash
+npm run build
+```
+
+For local development, `npm run dev` starts the API and frontend together. To run separately:
+
+```bash
+npm run dev:server
+npm run dev:client
+```
+
+## Important deployment note
+
+The project is configured as two Vercel Services in one project. Import the repository root; do not configure `client` or `server` as the project root. Route `/api/*` to the Express service and all other paths to Next.js using the root `vercel.json`.
+
+This ZIP contains source code and configuration only. It does not contain your real MongoDB URI, Admin credentials, Stripe secrets, or other private environment values. After deploying, run the checks in `docs/deployment.md` before using the production application.

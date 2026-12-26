@@ -1,35 +1,31 @@
-# Implementation status
+# Rebuild implementation status
 
-Lifeline is a locally implemented blood donation application. The assignment workbook is a requirements guide; checkpoint statuses below distinguish local code from production evidence.
+This is the rebuilt Lifeline codebase. The previous app used a single large client component, custom browser-history routing, demo records, and localStorage persistence for request data. The rebuilt source removes that mixed persistence model and separates UI, API, authentication, and database responsibilities.
 
-## Implemented locally
+## Implemented in source
 
-- Responsive Next.js interface for donor discovery, donation requests, authentication, profiles and role dashboards.
-- Express API with MongoDB, Better Auth, JWT-backed identity, role middleware, validation, security headers and CORS.
-- Donation CRUD and status actions; Admin user controls, funding ledger view, dashboard activity ranges and home-page content management.
-- Bangladesh district/upazila selection, Framer Motion public-page animation, print-to-PDF donor search results, and a local FAQ assistant.
-- Stripe Checkout and signature-verified webhook routes, which remain unconfigured until Stripe sandbox credentials are supplied.
+- Next.js public homepage, request directory, request details, donor search, login, and registration.
+- Responsive member dashboard with donor, volunteer, and Admin navigation.
+- Request create, update, accept, cancel, and delete API workflows with server-side validation.
+- Atomic pending-to-in-progress donor acceptance.
+- MongoDB-backed overview counts and activity data.
+- Admin user management, role changes, account blocking, and last-active-Admin safeguards.
+- Admin homepage content editor.
+- Automatic Admin bootstrap via private backend environment variables.
+- Optional Stripe Checkout with signature-verified webhook persistence.
+- Public API responses omit request and donor email addresses.
+- Local development rewrites `/api/*` to the Express API.
+- Vercel Services configuration for frontend and backend.
 
-## Build and data evidence
+## Verification completed in the rebuild environment
 
-- `npm run build` completed successfully for the client and server in this review.
-- `client/app/locations.json` contains 64 districts and 497 upazila entries. The tracker’s reference count is 495, so the location checkpoints remain In Progress pending source-snapshot reconciliation.
-- The tracker workbook records 212 Done, 21 In Progress and 9 Blocked. Status notes identify where runtime or production evidence is missing.
+- Server TypeScript production compilation: passed (`npm --workspace server run build`).
+- Frontend strict TypeScript check: passed (`npx tsc --noEmit -p client/tsconfig.json`).
+- Frontend Next.js production build: not completed. The uploaded archive contained only the Windows SWC binary; this Linux environment could not download the Linux SWC package because the npm registry was unreachable.
+- Full clean dependency installation: not completed for the same offline registry limitation. The generated `package-lock.json` is included; install dependencies with `npm ci` on your machine or CI.
 
-## Open deployment gaps
+## Verification still required
 
-- No production frontend or API deployment exists. Production secrets, origins, direct-route reload, auth persistence and CORS have not been verified.
-- Stripe sandbox payment and webhook have not been exercised. ImageBB avatar upload has no upload integration or configured key.
-- The chatbot is a local FAQ, not an AI-provider integration; AI safety and answer quality have not been reviewed.
-- Donor, volunteer, admin and blocked-user flows, donation state transitions, and mobile/tablet/desktop behavior still need runtime verification.
-- The assignment-listed design inspiration resources have not been individually reviewed.
-- There is no Git repository, meaningful commit history, or client/server GitHub URL in this folder. No history or URL was invented.
-- Admin credentials are omitted from tracked files. Provide them via the assignment’s private channel and rotate the weak demo password before public deployment.
+A live MongoDB/Vercel integration test has not been run because production credentials are not available in this environment. Before public launch, run `npm ci` and `npm run build`, then complete the checks in `docs/deployment.md`.
 
-## Admin content management
-
-An Admin-only editor updates the home-page heading, description and contact details through a protected API. A local Admin account was provisioned for demo use. The shared tracker and documentation intentionally do not include its email or password.
-
-## Location source
-
-The sync script reads the public [nuhil/bangladesh-geocode dataset](https://github.com/nuhil/bangladesh-geocode). The current checked-in data snapshot has 497 upazila entries; the assignment tracker lists 495.
+In particular, test the deployed Better Auth cookie/JWT exchange against the exact production hostname, test a full request lifecycle using two separate accounts, and verify Admin bootstrap against the actual MongoDB database. Stripe remains optional and should remain disabled until its test-mode checkout and webhook are verified.

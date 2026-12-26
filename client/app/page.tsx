@@ -1,2 +1,2 @@
-import LifelineApp from './ui';
-export default function Home() { return <LifelineApp />; }
+import LifelineApp from '../components/lifeline-app';
+export default function Home() { return <LifelineApp/>; }
